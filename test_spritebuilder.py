@@ -314,3 +314,30 @@ class ImportTests(TestCase):
                 )
 
         asyncio.run(run())
+
+    def test_project_lifecycle(self):
+        from studio1098.project import Project
+
+        self.entries()
+        p = Project(self.base)
+        p.import_batch(self.path)
+        self.assertTrue(p.dirty)
+        p.history()
+        self.assertFalse(p.dirty)
+        p.history(True)
+        file = self.base / "sample.sbproj"
+        p.save(file)
+        self.assertFalse(p.dirty)
+        self.assertEqual(
+            json.loads(file.read_text())["objects"][0]["png"], "missile.png"
+        )
+        reopened = Project.open(file)
+        reopened.replace(reopened.rows[1:])
+        reopened.save(file)
+        self.assertEqual(len(Project.open(file).rows), 2)
+        reopened.export_batch(self.base / "second.json")
+        self.assertEqual(reopened.compile(self.out), {"outfit": 2, "effect": 2})
+        with self.assertRaises(FileExistsError):
+            reopened.compile(self.out)
+        with self.assertRaises(FileExistsError):
+            Project(self.base).save(file)
