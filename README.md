@@ -1,6 +1,6 @@
 # Sprite Builder
 
-CLI para adicionar outfits, effects e missiles a uma cópia de um catálogo 1098. Cada PNG herda de um objeto existente as dimensões, camadas, direções, grupos, atributos e tempos. O lote pode substituir a duração de cada fase animada.
+CLI para adicionar outfits, effects e missiles a uma cópia de um catálogo 1098. Um layout explícito permite criar objetos do zero. No modo por modelo, cada PNG herda de um objeto existente as dimensões, camadas, direções, grupos, atributos e tempos. O lote pode substituir a duração de cada fase animada.
 
 ## Primeiro uso
 
@@ -67,6 +67,18 @@ Hoje o lote é separado da receita de geração do PixelLasso. Uma integração 
 
 `build` exige um destino novo com pasta pai existente. Ele acrescenta IDs por categoria, reaproveita blocos idênticos dentro do lote, ajusta a tabela SPR, relê o catálogo e compara os pixels importados antes de publicar a pasta. RGB sob alfa zero é descartado. Reserve espaço para outra cópia dos arquivos.
 
-O resultado contém Tibia.dat, Tibia.spr, Tibia.otfi e ids.lua. A tabela Lua separa `outfit`, `effect` e `missile`. Confira os objetos no Object Builder e em um client de teste antes de integrar. Mantenha o OTB existente. A ferramenta não instala arquivos, altera scripts de combate ou cria estruturas de animação sem modelo.
+O resultado contém Tibia.dat, Tibia.spr, Tibia.otfi e ids.lua. A tabela Lua separa `outfit`, `effect` e `missile`. Confira os objetos no Object Builder e em um client de teste antes de integrar. Mantenha o OTB existente. A ferramenta não instala arquivos, altera scripts de combate.
 
 Compatibilidade limitada ao perfil extended RGBA 32 px com frame-durations e frame-groups ativos. Use arquivos locais de confiança. Não inclua arte ou catálogos no Git. Para executar a suíte sintética, use `python -m unittest -v`.
+
+## Criar sem modelo
+
+Substitua `template` por `layout`. Este effect usa dois quadros de 64×64 empilhados em um PNG de 64×128.
+
+~~~json
+[{"kind":"effect","name":"impact","png":"impact.png","layout":{"width":2,"height":2,"offset":[0,0],"groups":[{"frames":2}]},"ms":[80,120]}]
+~~~
+
+Dimensões em tiles de 32 px, padrão 1×1. Use `exact_size` opcional em texturas maiores e `offset` em pixels. Efeitos aceitam padrões `x` e `y`. Para missile, `layout: {}` usa uma grade 3×3 estática (NO, N, NE / O, centro, L / SO, S, SE). Para outfit, use quatro direções N, L, S, O, `layers` 1 ou 2, `addons` adicionais e `mounts` 1 ou 2 padrões. Cada grupo de outfit ocupa uma faixa vertical, primeiro repouso e depois caminhada opcional. Dentro de cada fase, a camada varia antes da direção, seguida por addon e montaria. Para vários padrões Z as texturas são distribuídas em linhas de layers × X × Z colunas.
+
+O padrão é um quadro estático. Grupos animados aceitam `frames`, `loops` (0 contínuo, -1 ida e volta), `start` (índice inicial, -1 aleatório) e `async` (padrão true). Sem `ms`, novos quadros duram 100 ms.

@@ -141,3 +141,50 @@ class ImportTests(TestCase):
         self.assertEqual(plan(self.catalog, self.path)[0].name, "missile_fire_1")
         with self.assertRaises(FileExistsError):
             scan(self.catalog, folder, self.path)
+
+    def test_create_without_templates(self):
+        self.rows = []
+        for kind, layout, size in [
+            (
+                "outfit",
+                dict(
+                    layers=2,
+                    addons=1,
+                    groups=[dict(frames=1), dict(frames=2, loops=-1)],
+                ),
+                (256, 192),
+            ),
+            ("missile", {}, (96, 96)),
+            (
+                "effect",
+                dict(width=2, height=2, offset=[-1, 3], groups=[dict(frames=2)]),
+                (64, 128),
+            ),
+        ]:
+            Image.new("RGBA", size, "red").save(self.base / f"{kind}.png")
+            row = dict(kind=kind, name=kind, png=f"{kind}.png", layout=layout)
+            if kind != "missile":
+                row["ms"] = [75, 125]
+            self.rows.append(row)
+        build(self.catalog, self.entries(), self.out)
+        result = Catalog(self.out)
+        obj = result.objects["outfit", 2]
+        self.assertEqual(len(obj.groups), 2)
+        self.assertEqual(result.dat[obj.groups[1].timing - 6], 0)
+        self.assertEqual(
+            unpack_from("<4I", result.dat, obj.groups[1].timing), (75, 75, 125, 125)
+        )
+        start = result.objects["effect", 2].start
+        self.assertEqual(result.dat[start : start + 5], pack("<Bhh", 25, -1, 3))
+
+    def test_bad_layout(self):
+        from studio1098.author import author
+
+        for kind, layout in [
+            ("outfit", {"groups": []}),
+            ("effect", {"width": False}),
+            ("missile", {"groups": [{"frames": 2}]}),
+            ("effect", {"groups": [{"frames": 2, "start": 2}]}),
+        ]:
+            with self.assertRaises(ValueError):
+                author(kind, layout)

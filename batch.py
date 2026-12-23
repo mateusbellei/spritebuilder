@@ -7,6 +7,7 @@ from pathlib import Path
 
 from PIL import Image
 
+from studio1098.author import author
 from things1098 import KINDS, Object
 
 
@@ -18,6 +19,7 @@ class Entry:
     template: Object
     image: Image.Image
     times: list[int] | None
+    record: bytes | None = None
 
 
 def lookup(catalog, kind, number):
@@ -53,17 +55,23 @@ def load_png(path: Path, obj):
 
 
 def plan(catalog, path):
-    rows = json.loads(path.read_text(encoding="utf-8-sig"))
+    return prepare(
+        catalog, json.loads(path.read_text(encoding="utf-8-sig")), path.parent
+    )
+
+
+def prepare(catalog, rows, folder):
     if not isinstance(rows, list) or not rows:
         raise ValueError("Esperada lista JSON não vazia")
     last = catalog.last.copy()
     entries = {}
-    required = {"name", "kind", "template", "png"}
+    required = {"name", "kind", "png"}
     for index, row in enumerate(rows, 1):
         if (
             not isinstance(row, dict)
             or not required <= row.keys()
-            or row.keys() - required - {"ms"}
+            or row.keys() - required - {"ms", "layout", "template"}
+            or ("template" in row) == ("layout" in row)
         ):
             raise ValueError(f"Campos inválidos na entrada {index}")
         name, kind = row["name"], row["kind"]
@@ -73,7 +81,11 @@ def plan(catalog, path):
             or name in entries
         ):
             raise ValueError(f"Nome inválido ou repetido: {name}")
-        obj = lookup(catalog, kind, row["template"])
+        record = None
+        if "layout" in row:
+            obj, record = author(kind, row["layout"])
+        else:
+            obj = lookup(catalog, kind, row["template"])
         last[kind] += 1
         if last[kind] > 65535:
             raise ValueError(f"Sem IDs para {kind}")
@@ -90,8 +102,8 @@ def plan(catalog, path):
             )
         if not isinstance(row["png"], str):
             raise ValueError(f"{name}: informe um caminho PNG")
-        image = load_png(path.parent / row["png"], obj)
-        entries[name] = Entry(name, kind, last[kind], obj, image, times)
+        image = load_png(folder / row["png"], obj)
+        entries[name] = Entry(name, kind, last[kind], obj, image, times, record)
     return list(entries.values())
 
 
