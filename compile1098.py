@@ -29,7 +29,7 @@ def encode(tile):
 
 def clone(catalog, entry, blocks):
     obj = entry.template
-    record = bytearray(catalog.dat[obj.start : obj.end])
+    record = bytearray(entry.record or catalog.dat[obj.start : obj.end])
     times = iter(entry.times or [])
     cells = iter(obj.layout()[1])
     for group in obj.groups:
@@ -93,6 +93,8 @@ def build(catalog, entries, output):
         loaded = Catalog(stage)
         for e in entries:
             obj = loaded.objects[e.kind, e.number]
+            if [g.shape for g in obj.groups] != [g.shape for g in e.template.groups]:
+                raise ValueError(f"Grupos divergentes: {e.name}")
             if loaded.render(obj).tobytes() != e.image.tobytes():
                 raise ValueError(f"Falha na verificação dos pixels: {e.name}")
         lua = ["return {"]

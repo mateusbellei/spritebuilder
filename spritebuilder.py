@@ -1,4 +1,6 @@
 import argparse
+from studio1098.exchange import convert, describe, extract
+from studio1098.preview import animation, save_preview, select, VECTORS
 import json
 import struct
 from pathlib import Path
@@ -6,21 +8,6 @@ from pathlib import Path
 from compile1098 import build
 from batch import lookup, plan, scan
 from things1098 import Catalog, KINDS
-
-
-def describe(catalog, obj):
-    groups = []
-    for g in obj.groups:
-        info = dict(
-            zip(("width", "height", "layers", "x", "y", "z", "frames"), g.shape)
-        )
-        if g.timing:
-            info["ms"] = [
-                struct.unpack_from("<II", catalog.dat, g.timing + i * 8)
-                for i in range(g.shape[-1])
-            ]
-        groups.append(info)
-    return {"size": obj.layout()[0], "groups": groups}
 
 
 def main():
@@ -44,11 +31,38 @@ def main():
     )
     compile_cmd.add_argument("batch", type=Path)
     compile_cmd.add_argument("output", type=Path)
+    preview = commands.add_parser("preview", help="Gerar PNG animado ou simular voo")
+    preview.add_argument("batch", type=Path)
+    preview.add_argument("name")
+    preview.add_argument("output", type=Path)
+    preview.add_argument("--direction", choices=VECTORS, default="s")
+    for key in ("distance", "group", "layer", "addon", "mount", "pattern"):
+        preview.add_argument(
+            "--" + key, type=int, default=5 if key == "distance" else 0
+        )
+    pl = commands.add_parser(
+        "pixellasso", help="Importar receita OT e reordenar direções"
+    )
+    pl.add_argument("recipe", type=Path)
+    pl.add_argument("output", type=Path)
+    pl.add_argument("--name", default="outfit")
+    pl.add_argument("--idle", type=int, default=0)
+    pl.add_argument("--ms", type=int, default=100)
+    dataset = commands.add_parser("extract", help="Extrair dataset por categoria e IDs")
+    dataset.add_argument("kind", choices=KINDS[1:])
+    dataset.add_argument("output", type=Path)
+    dataset.add_argument("ids", nargs="+", type=int)
     args = parser.parse_args()
     try:
         catalog = Catalog(args.client)
         if args.command == "info":
             result = {**catalog.last, "sprites": catalog.count}
+        elif args.command == "pixellasso":
+            result = convert(
+                catalog, args.recipe, args.output, args.name, args.idle, args.ms
+            )
+        elif args.command == "extract":
+            result = extract(catalog, args.kind, args.ids, args.output)
         elif args.command == "scan":
             result = scan(catalog, args.folder, args.output)
         elif args.command == "export":
@@ -61,6 +75,21 @@ def main():
             entries = plan(catalog, args.batch)
             if args.command == "build":
                 build(catalog, entries, args.output)
+            if args.command == "preview":
+                frames, times = animation(
+                    catalog,
+                    select(entries, args.name),
+                    args.group,
+                    args.direction,
+                    args.distance,
+                    args.layer,
+                    args.addon,
+                    args.mount,
+                    args.pattern,
+                )
+                save_preview(args.output, frames, times)
+                print(json.dumps(dict(frames=len(frames), duration_ms=sum(times))))
+                return
             result = {e.name: {"kind": e.kind, "id": e.number} for e in entries}
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (ValueError, OSError, struct.error, IndexError) as error:
