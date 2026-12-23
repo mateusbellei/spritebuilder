@@ -341,3 +341,53 @@ class ImportTests(TestCase):
             reopened.compile(self.out)
         with self.assertRaises(FileExistsError):
             Project(self.base).save(file)
+
+    def test_desktop(self):
+        import os
+
+        if os.name != "nt" and not os.environ.get("DISPLAY"):
+            self.skipTest("Sem display")
+        import time
+        from studio1098.gui import Studio, Editor, tk
+        from studio1098.project import Project
+
+        self.entries()
+        root = tk.Tk()
+        root.withdraw()
+        errors = []
+        app = Studio(root, Project(self.base))
+        root.report_callback_exception = lambda _, exc, tb: errors.append(exc)
+        self.addCleanup(root.destroy)
+        self.addCleanup(app.pool.shutdown)
+        self.addCleanup(app.stop)
+        app.load_batch(self.path)
+        root.update()
+        app.options["direction"].set("nw")
+        app.animate()
+        app.step()
+        self.assertEqual(app.pos, 1)
+        app.duplicate()
+        app.move(1)
+        app.remove()
+        app.refresh(2)
+        self.assertEqual(app.times, [80, 90])
+        editor = Editor(root, app.project, 2, app.refresh)
+        editor.vars["name"].set("impact")
+        editor.apply()
+        self.assertEqual(app.project.rows[2]["name"], "impact")
+        app.undo()
+        app.undo(True)
+        dest = self.base / "gui.sbproj"
+        app.project.save(dest)
+        app.project = Project.open(dest)
+        app.refresh()
+        app.validate()
+        future = app.compile_to(self.out)
+        timeout = time.monotonic() + 10
+        while app.busy and time.monotonic() < timeout:
+            root.update()
+            time.sleep(0.01)
+        self.assertFalse(app.busy)
+        self.assertEqual(future.result()["impact"], 2)
+        self.assertFalse(errors)
+        self.assertTrue((self.out / "Tibia.spr").is_file())
