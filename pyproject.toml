@@ -13,5 +13,3 @@ spritebuilder = "spritebuilder:main"
 
 [tool.setuptools]
 py-modules = ["spritebuilder", "things1098", "batch", "compile1098"]
-
-
