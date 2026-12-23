@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spritebuilder"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["Pillow>=10.4"]
+
+[project.scripts]
+spritebuilder = "spritebuilder:main"
+
+[tool.setuptools]
+py-modules = ["spritebuilder", "things1098"]

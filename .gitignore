@@ -1,0 +1,10 @@
+__pycache__/
+.venv/
+*.egg-info/
+*.dat
+*.spr
+*.otfi
+*.otb
+*.png
+build/
+local/
