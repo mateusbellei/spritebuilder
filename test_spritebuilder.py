@@ -1,0 +1,126 @@
+import json
+from pathlib import Path
+from struct import pack, unpack_from
+from tempfile import TemporaryDirectory
+from unittest import TestCase
+
+from PIL import Image
+
+from batch import plan
+from compile1098 import build, encode
+from things1098 import Catalog, decode
+
+
+class ImportTests(TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.base = Path(temp.name)
+        self.out = self.base / "build"
+        (self.base / "Tibia.otfi").write_text("""DatSpr
+  extended: true
+  transparency: true
+  frame-durations: true
+  frame-groups: true
+  sprite-size: 32
+  metadata-file: Tibia.dat
+  sprites-file: Tibia.spr
+""")
+        # A single semi-transparent pixel at the start of sprite 1.
+        block = bytes.fromhex("ff00ff 0800 0000 0100 11223380")
+        (self.base / "Tibia.spr").write_bytes(pack("<IIII", 7, 2, 16, 0) + block)
+        header = pack("<I4H", 8, 99, 1, 1, 1)
+        pose = bytes([1, 1, 1, 4, 1, 1, 1]) + pack("<4I", 1, 0, 2, 0)
+        outfit = bytes([255, 2, 0]) + pose + bytes([1]) + pose
+        effect = bytes([25, 1, 0, 2, 0, 255, 2, 1, 64, 1, 1, 1, 1, 2])
+        effect += pack("<BiB4I4I", 0, 1, 0, 40, 60, 40, 60, 1, 0, 0, 1)
+        missile = bytes([255, 1, 1, 1, 3, 3, 1, 1]) + pack("<9I", *([1] * 9))
+        (self.base / "Tibia.dat").write_bytes(header + outfit + effect + missile)
+        self.catalog = Catalog(self.base)
+        self.path = self.base / "batch.json"
+        self.rows = []
+        for kind in ("missile", "outfit", "effect"):
+            image = self.catalog.render(self.catalog.objects[kind, 1])
+            image.putpixel((4, 5), (7, 8, 9, 200))
+            image.save(self.base / f"{kind}.png")
+            self.rows.append(dict(kind=kind, template=1, name=kind, png=f"{kind}.png"))
+        self.rows[-1]["ms"] = [80, 90]
+
+    def entries(self):
+        self.path.write_text(json.dumps(self.rows))
+        return plan(self.catalog, self.path)
+
+    def test_order_and_alpha(self):
+        image = self.catalog.render(self.catalog.objects["effect", 1])
+        self.assertEqual(image.getpixel((32, 0)), (17, 34, 51, 128))
+        self.assertEqual(image.getpixel((0, 32)), (17, 34, 51, 128))
+        self.assertEqual(image.getpixel((0, 0)), (0, 0, 0, 0))
+        self.assertEqual(self.catalog.objects["outfit", 1].layout()[0], (128, 64))
+
+    def test_roundtrip(self):
+        entries = self.entries()
+        build(self.catalog, entries, self.out)
+        result = Catalog(self.out)
+        self.assertEqual(result.addresses[1], 0)
+        self.assertEqual(result.signature, 7)
+        self.assertEqual(Catalog(self.base).last, self.catalog.last)
+        for entry in entries:
+            before = self.catalog.objects[entry.kind, 1]
+            after = result.objects[entry.kind, 1]
+            self.assertEqual(
+                self.catalog.dat[before.start : before.end],
+                result.dat[after.start : after.end],
+            )
+            self.assertEqual(
+                self.catalog.render(before).tobytes(), result.render(after).tobytes()
+            )
+            self.assertEqual(
+                result.render(result.objects[entry.kind, 2]).tobytes(),
+                entry.image.tobytes(),
+            )
+            self.assertIn(f'["{entry.name}"] = 2', (self.out / "ids.lua").read_text())
+        timing = result.objects["effect", 2].groups[0].timing
+        self.assertEqual(unpack_from("<4I", result.dat, timing), (80, 80, 90, 90))
+        with self.assertRaises(FileExistsError):
+            build(self.catalog, entries, self.out)
+
+    def test_reject_invalid_manifest(self):
+        for change in (
+            {"name": "outfit"},
+            {"kind": "item"},
+            {"template": 12},
+            {"ms": [1]},
+            {"ms": [0, 10]},
+            {"typo": 1},
+        ):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.rows[-1].update(change)
+                try:
+                    self.entries()
+                finally:
+                    self.rows[-1] = dict(
+                        kind="effect", template=1, name="effect", png="effect.png"
+                    )
+
+    def test_bad_png(self):
+        for image in (
+            Image.new("RGBA", (1, 1)),
+            Image.new("RGBA", (64, 64)),
+            Image.new("RGB", (64, 64)),
+        ):
+            image.save(self.base / "effect.png")
+            with self.assertRaises(ValueError):
+                self.entries()
+
+    def test_rle(self):
+        tile = Image.new("RGBA", (32, 32))
+        self.assertEqual(encode(tile), b"")
+        tile.putpixel((31, 31), (1, 2, 3, 4))
+        self.assertEqual(encode(tile), bytes.fromhex("ff00ff 0800 ff03 0100 01020304"))
+        with self.assertRaises(ValueError):
+            decode(pack("<HH", 1024, 1) + bytes(4))
+
+    def test_truncated_table(self):
+        (self.base / "Tibia.spr").write_bytes(pack("<II", 7, 2))
+        with self.assertRaises(ValueError):
+            Catalog(self.base)
