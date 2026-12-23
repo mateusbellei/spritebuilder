@@ -276,6 +276,26 @@ class ImportTests(TestCase):
             self.skipTest("SDK opcional ausente")
         self.entries()
 
+        Image.new("RGBA", (128, 32), "red").save(self.base / "art.png")
+        (self.base / "art.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "profile": {"id": "ot"},
+                    "validation": {"ok": True},
+                    "config": {
+                        "profile": "ot",
+                        "sheet": {
+                            "cell": 32,
+                            "anim_frames": 1,
+                            "include_mask": False,
+                            "directions": ["south", "east", "north", "west"],
+                        },
+                    },
+                }
+            )
+        )
+
         async def run():
             params = StdioServerParameters(
                 command=sys.executable,
@@ -293,6 +313,8 @@ class ImportTests(TestCase):
                 self.assertEqual(len(result.tools), 6)
                 for tool, args in [
                     ("inspect_catalog", {}),
+                    ("import_pixellasso", dict(recipe="art.json", output="converted")),
+                    ("validate_batch", dict(batch="converted/batch.json")),
                     ("validate_batch", dict(batch="batch.json")),
                     (
                         "preview",
