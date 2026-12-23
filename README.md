@@ -1,8 +1,19 @@
 # Sprite Builder
 
-CLI para adicionar outfits, effects e missiles a uma cópia de um catálogo 1098. Um layout explícito permite criar objetos do zero. No modo por modelo, cada PNG herda de um objeto existente as dimensões, camadas, direções, grupos, atributos e tempos. O lote pode substituir a duração de cada fase animada.
+Aplicativo desktop e CLI para adicionar outfits, effects e missiles a uma cópia de um catálogo 1098. Um layout explícito permite criar objetos do zero. No modo por modelo, cada PNG herda de um objeto existente as dimensões, camadas, direções, grupos, atributos e tempos. O lote pode substituir a duração de cada fase animada.
 
-## Primeiro uso
+## Studio 1.0
+
+Use Python 3.10 ou superior com Tk. Instale o pacote com `python -m pip install .` e execute `spritebuilder-studio`. Para desenvolver a partir do código, instale Pillow e execute `python -m studio1098.gui`.
+
+1. Em **Novo**, selecione a pasta com Tibia.dat, Tibia.spr e Tibia.otfi. Também é possível iniciar com `spritebuilder-studio --client C:\jogo\data\things\1098`.
+2. Use **+ Novo** para selecionar um PNG. Informe um ID de modelo ou configure a geometria e as fases. Para um outfit com repouso de um quadro e caminhada de três, preencha **Fases por grupo** com `1, 3` e **Durações** com `120, 100, 120`. Para offsets, addons ou loops, cole o conteúdo do campo `layout` em **Layout avançado**.
+3. O menu **Importar** aceita lote JSON, pasta com nomes de objetos e receita do PixelLasso. Para editar uma arte do próprio catálogo, use **Extrair catálogo**, abra o `batch.json` extraído e edite o PNG vinculado. Ao selecionar novamente o objeto, a prévia relê a folha.
+4. Revise a direção, o grupo e as camadas. **Avançar** pausa a reprodução e mostra o quadro seguinte. **Exportar PNG** salva o ciclo animado. A lista mostra os IDs previstos na ordem de compilação. Use as setas para trocar a ordem e Ctrl+Z ou Ctrl+Y para desfazer ou refazer edições.
+5. Salve com Ctrl+S e reabra com Ctrl+O ou `spritebuilder-studio meu.sbproj`. O projeto guarda caminhos relativos quando possível. Leve também as pastas das imagens e do catálogo se mudar de computador. O histórico de edições dura até o encerramento da sessão. Para usar o mesmo conjunto na CLI, escolha **Projeto → Exportar lote**.
+6. Selecione **Validar** e **Compilar**. Informe uma pasta de saída ainda inexistente. A compilação usa a lista do momento do clique e roda em segundo plano. A barra inferior indica a conclusão. Alterações posteriores entram na próxima compilação.
+
+## Primeiro uso da CLI
 
 Use Python 3.10 ou superior. No PowerShell, dentro deste repositório, ajuste o caminho da pasta que contém Tibia.dat, Tibia.spr e Tibia.otfi.
 
@@ -27,7 +38,7 @@ Os IDs acima são exemplos. Para executar a versão local do código com Pillow 
 Use o PNG exportado do client de destino como gabarito. Mantenha a ordem das células, máscaras, transparência, grupos e dimensões. Uma folha antiga com o mesmo ID pode ter pixels diferentes. A validação estrutural não confirma a direção do personagem nem o alinhamento visual.
 
 * `export` mostra grupos e tempos mínimos e máximos em JSON. As células usam blocos de 32 px. O primeiro bloco binário fica no canto inferior direito de cada textura. Os grupos ficam empilhados verticalmente.
-* `scan` percorre subpastas e reconhece nomes como `outfit_1031_.png` ou `missile_fire_55_.png`. O número sugere um **modelo** no catálogo de destino. Revise o JSON e a lista de exclusões. Se nenhuma folha for aceita, nenhum arquivo será criado. Para arte inédita, escolha manualmente um modelo compatível.
+* `scan` percorre subpastas e reconhece nomes como `outfit_1031_.png` ou `missile_fire_55_.png`. O número sugere um **modelo** no catálogo de destino. Revise o JSON e a lista de exclusões. Se nenhuma folha for aceita, nenhum arquivo será criado. Para arte inédita, escolha um modelo compatível ou informe um layout.
 * `check` valida o lote sem gravar e mostra os novos IDs previstos. Eles dependem da ordem do lote e da base usada. Reutilize a mesma base para reproduzir o resultado.
 
 Exemplo de lote editado para um effect com oito fases e um missile estático, com caminhos relativos ao JSON.

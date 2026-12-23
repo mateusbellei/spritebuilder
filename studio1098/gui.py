@@ -248,6 +248,9 @@ class Studio:
 
     def guard(self):
         if self.busy:
+            self.status.config(
+                text="Aguarde o término da compilação antes de fechar ou trocar de projeto."
+            )
             return False
         if self.project and self.project.dirty:
             answer = mb.askyesnocancel(
@@ -589,7 +592,9 @@ class Studio:
 
     def compile(self):
         p = self.require()
-        if not p.rows or self.busy:
+        if not p.rows:
+            raise ValueError("Adicione ao menos um objeto antes de compilar.")
+        if self.busy:
             return
         if dest := self.destination("Nome da nova pasta para DAT, SPR e Lua"):
             self.compile_to(dest)
