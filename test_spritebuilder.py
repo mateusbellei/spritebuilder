@@ -188,3 +188,23 @@ class ImportTests(TestCase):
         ]:
             with self.assertRaises(ValueError):
                 author(kind, layout)
+
+    def test_preview(self):
+        from studio1098.preview import animation, save_preview
+
+        missile, outfit, effect = self.entries()
+        frames, times = animation(self.catalog, missile, direction="nw", distance=4)
+        self.assertEqual(sum(times), 357)
+        self.assertEqual(frames[0].getpixel((132, 133)), (7, 8, 9, 200))
+        self.assertEqual(frames[-1].getpixel((4, 5)), (7, 8, 9, 200))
+        for d in ("n", "ne", "e", "se", "s", "sw", "w", "nw"):
+            self.assertGreater(len(animation(self.catalog, missile, direction=d)[0]), 1)
+        frames, times = animation(self.catalog, effect)
+        self.assertEqual(times, [80, 90])
+        path = self.base / "preview.apng"
+        save_preview(path, frames, times)
+        with Image.open(path) as image:
+            self.assertEqual(image.n_frames, 2)
+            image.seek(1)
+            self.assertEqual(image.tobytes(), frames[1].tobytes())
+        self.assertEqual(animation(self.catalog, outfit, 1, "n")[0][0].size, (32, 32))

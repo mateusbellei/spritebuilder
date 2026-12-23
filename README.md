@@ -82,3 +82,9 @@ Substitua `template` por `layout`. Este effect usa dois quadros de 64×64 empilh
 Dimensões em tiles de 32 px, padrão 1×1. Use `exact_size` opcional em texturas maiores e `offset` em pixels. Efeitos aceitam padrões `x` e `y`. Para missile, `layout: {}` usa uma grade 3×3 estática (NO, N, NE / O, centro, L / SO, S, SE). Para outfit, use quatro direções N, L, S, O, `layers` 1 ou 2, `addons` adicionais e `mounts` 1 ou 2 padrões. Cada grupo de outfit ocupa uma faixa vertical, primeiro repouso e depois caminhada opcional. Dentro de cada fase, a camada varia antes da direção, seguida por addon e montaria. Para vários padrões Z as texturas são distribuídas em linhas de layers × X × Z colunas.
 
 O padrão é um quadro estático. Grupos animados aceitam `frames`, `loops` (0 contínuo, -1 ida e volta), `start` (índice inicial, -1 aleatório) e `async` (padrão true). Sem `ms`, novos quadros duram 100 ms.
+
+## Prévia animada
+
+Use `spritebuilder $client preview lote.json impact impact.apng`. Selecione `--group 1` para caminhada, `--direction n`, `--layer 1` para máscara, `--addon`, `--mount` ou `--pattern` para inspecionar índices a partir de zero. A prévia repete o ciclo usando a média das durações variáveis e início zero para fase aleatória. Mostra camadas individuais, sem shaders do jogo.
+
+Para um missile use `--direction ne --distance 6`. São oito rumos (n, ne, e, se, s, sw, w, nw) e 1 a 20 passos. A simulação usa a primeira fase e duração em ms de 150 vezes a raiz da distância euclidiana em tiles.

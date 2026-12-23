@@ -1,4 +1,5 @@
 import argparse
+from studio1098.preview import animation, save_preview, select, VECTORS
 import json
 import struct
 from pathlib import Path
@@ -44,6 +45,15 @@ def main():
     )
     compile_cmd.add_argument("batch", type=Path)
     compile_cmd.add_argument("output", type=Path)
+    preview = commands.add_parser("preview", help="Gerar PNG animado ou simular voo")
+    preview.add_argument("batch", type=Path)
+    preview.add_argument("name")
+    preview.add_argument("output", type=Path)
+    preview.add_argument("--direction", choices=VECTORS, default="s")
+    for key in ("distance", "group", "layer", "addon", "mount", "pattern"):
+        preview.add_argument(
+            "--" + key, type=int, default=5 if key == "distance" else 0
+        )
     args = parser.parse_args()
     try:
         catalog = Catalog(args.client)
@@ -61,6 +71,21 @@ def main():
             entries = plan(catalog, args.batch)
             if args.command == "build":
                 build(catalog, entries, args.output)
+            if args.command == "preview":
+                frames, times = animation(
+                    catalog,
+                    select(entries, args.name),
+                    args.group,
+                    args.direction,
+                    args.distance,
+                    args.layer,
+                    args.addon,
+                    args.mount,
+                    args.pattern,
+                )
+                save_preview(args.output, frames, times)
+                print(json.dumps(dict(frames=len(frames), duration_ms=sum(times))))
+                return
             result = {e.name: {"kind": e.kind, "id": e.number} for e in entries}
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (ValueError, OSError, struct.error, IndexError) as error:
