@@ -92,3 +92,7 @@ O padrão é um quadro estático. Grupos animados aceitam `frames`, `loops` (0 c
 Use `spritebuilder $client preview lote.json impact impact.apng`. Selecione `--group 1` para caminhada, `--direction n`, `--layer 1` para máscara, `--addon`, `--mount` ou `--pattern` para inspecionar índices a partir de zero. A prévia repete o ciclo usando a média das durações variáveis e início zero para fase aleatória. Mostra camadas individuais, sem shaders do jogo.
 
 Para um missile use `--direction ne --distance 6`. São oito rumos (n, ne, e, se, s, sw, w, nw) e 1 a 20 passos. A simulação usa a primeira fase e duração em ms de 150 vezes a raiz da distância euclidiana em tiles.
+
+## Dataset local
+
+`spritebuilder $client extract outfit dataset 1031 1032` extrai um diretório por objeto, a folha completa e os quadros não vazios separados por fase e camada. `manifest.json` descreve os grupos e tempos, `frames.jsonl` relaciona os arquivos com direção e índices. Para outfits, filtre `mask: false` para separar a arte das máscaras. `batch.json` permite reimportar as folhas não vazias no mesmo catálogo como novos objetos. Revise as referências e seus direitos de uso antes de treinar ou compartilhar.

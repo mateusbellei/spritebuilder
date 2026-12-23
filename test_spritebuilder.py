@@ -241,3 +241,20 @@ class ImportTests(TestCase):
         self.path.write_text(json.dumps(data))
         with self.assertRaises(ValueError):
             convert(self.catalog, self.path, self.base / "bad")
+
+    def test_dataset(self):
+        from studio1098.exchange import extract
+
+        result = extract(self.catalog, "outfit", [1], self.out)
+        self.assertEqual(result, dict(objects=1, frames=2))
+        labels = [
+            json.loads(line)
+            for line in (self.out / "frames.jsonl").read_text().splitlines()
+        ]
+        self.assertEqual(labels[1]["direction"], "north")
+        self.assertEqual(labels[1]["group"], 1)
+        self.assertTrue((self.out / labels[0]["file"]).exists())
+        self.assertEqual(
+            plan(self.catalog, self.out / "batch.json")[0].image.tobytes(),
+            self.catalog.render(self.catalog.objects["outfit", 1]).tobytes(),
+        )

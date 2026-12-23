@@ -1,5 +1,5 @@
 import argparse
-from studio1098.exchange import convert
+from studio1098.exchange import convert, describe, extract
 from studio1098.preview import animation, save_preview, select, VECTORS
 import json
 import struct
@@ -8,21 +8,6 @@ from pathlib import Path
 from compile1098 import build
 from batch import lookup, plan, scan
 from things1098 import Catalog, KINDS
-
-
-def describe(catalog, obj):
-    groups = []
-    for g in obj.groups:
-        info = dict(
-            zip(("width", "height", "layers", "x", "y", "z", "frames"), g.shape)
-        )
-        if g.timing:
-            info["ms"] = [
-                struct.unpack_from("<II", catalog.dat, g.timing + i * 8)
-                for i in range(g.shape[-1])
-            ]
-        groups.append(info)
-    return {"size": obj.layout()[0], "groups": groups}
 
 
 def main():
@@ -63,6 +48,10 @@ def main():
     pl.add_argument("--name", default="outfit")
     pl.add_argument("--idle", type=int, default=0)
     pl.add_argument("--ms", type=int, default=100)
+    dataset = commands.add_parser("extract", help="Extrair dataset por categoria e IDs")
+    dataset.add_argument("kind", choices=KINDS[1:])
+    dataset.add_argument("output", type=Path)
+    dataset.add_argument("ids", nargs="+", type=int)
     args = parser.parse_args()
     try:
         catalog = Catalog(args.client)
@@ -72,6 +61,8 @@ def main():
             result = convert(
                 catalog, args.recipe, args.output, args.name, args.idle, args.ms
             )
+        elif args.command == "extract":
+            result = extract(catalog, args.kind, args.ids, args.output)
         elif args.command == "scan":
             result = scan(catalog, args.folder, args.output)
         elif args.command == "export":
