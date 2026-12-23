@@ -258,3 +258,59 @@ class ImportTests(TestCase):
             plan(self.catalog, self.out / "batch.json")[0].image.tobytes(),
             self.catalog.render(self.catalog.objects["outfit", 1]).tobytes(),
         )
+
+    def test_mcp_workspace(self):
+        from studio1098.mcp import inside
+
+        for name in ("../bad.png", str(self.base.resolve()), "bad.json", ""):
+            with self.assertRaises(ValueError):
+                inside(self.base.resolve(), name, ".png")
+
+    def test_mcp_stdio(self):
+        import asyncio
+        import sys
+
+        try:
+            from mcp import Client, StdioServerParameters
+        except ImportError:
+            self.skipTest("SDK opcional ausente")
+        self.entries()
+
+        async def run():
+            params = StdioServerParameters(
+                command=sys.executable,
+                args=[
+                    "-m",
+                    "studio1098.mcp",
+                    "--client",
+                    str(self.base),
+                    "--workspace",
+                    str(self.base),
+                ],
+            )
+            async with Client(params) as client:
+                result = await client.list_tools()
+                self.assertEqual(len(result.tools), 6)
+                for tool, args in [
+                    ("inspect_catalog", {}),
+                    ("validate_batch", dict(batch="batch.json")),
+                    (
+                        "preview",
+                        dict(batch="batch.json", name="effect", output="view.png"),
+                    ),
+                    ("extract_dataset", dict(kind="outfit", ids=[1], output="sample")),
+                    ("build_batch", dict(batch="batch.json", output="compiled")),
+                ]:
+                    response = await client.call_tool(tool, args)
+                    self.assertFalse(response.is_error, str(response)[:500])
+                self.rows[0]["png"] = "../outside.png"
+                self.path.write_text(json.dumps(self.rows))
+                self.assertTrue(
+                    (
+                        await client.call_tool(
+                            "validate_batch", dict(batch="batch.json")
+                        )
+                    ).is_error
+                )
+
+        asyncio.run(run())

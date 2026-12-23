@@ -96,3 +96,9 @@ Para um missile use `--direction ne --distance 6`. São oito rumos (n, ne, e, se
 ## Dataset local
 
 `spritebuilder $client extract outfit dataset 1031 1032` extrai um diretório por objeto, a folha completa e os quadros não vazios separados por fase e camada. `manifest.json` descreve os grupos e tempos, `frames.jsonl` relaciona os arquivos com direção e índices. Para outfits, filtre `mask: false` para separar a arte das máscaras. `batch.json` permite reimportar as folhas não vazias no mesmo catálogo como novos objetos. Revise as referências e seus direitos de uso antes de treinar ou compartilhar.
+
+## MCP local por stdio
+
+Instale com `python -m pip install ".[mcp]"`. Configure o cliente MCP para iniciar `spritebuilder-mcp --client C:\jogo\1098 --workspace C:\arte\studio`. O catálogo fica fixo durante a sessão. Reinicie o servidor se trocar os arquivos. Use caminhos relativos dentro da pasta de trabalho, com os PNGs dentro da pasta do lote ou em subpastas.
+
+As ferramentas são `inspect_catalog`, `extract_dataset`, `import_pixellasso`, `validate_batch`, `preview` e `build_batch`. A prévia retorna o primeiro quadro e salva a animação em um PNG novo. A compilação escreve uma cópia separada. Use um workspace local de confiança.

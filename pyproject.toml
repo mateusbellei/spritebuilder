@@ -4,11 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spritebuilder"
-version = "0.4.0"
+version = "0.5.0"
 requires-python = ">=3.10"
 dependencies = ["Pillow>=10.4"]
 
+[project.optional-dependencies]
+mcp = ["mcp>=2.3,<3"]
+
 [project.scripts]
+spritebuilder-mcp = "studio1098.mcp:main"
 spritebuilder = "spritebuilder:main"
 
 [tool.setuptools]
