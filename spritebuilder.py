@@ -3,6 +3,7 @@ import json
 import struct
 from pathlib import Path
 
+from compile1098 import build
 from batch import lookup, plan
 from things1098 import Catalog, KINDS
 
@@ -35,6 +36,11 @@ def main():
     export.add_argument("png", type=Path)
     check = commands.add_parser("check", help="Validar lote e prever IDs sem gravar")
     check.add_argument("batch", type=Path)
+    compile_cmd = commands.add_parser(
+        "build", help="Compilar e conferir lote em pasta nova"
+    )
+    compile_cmd.add_argument("batch", type=Path)
+    compile_cmd.add_argument("output", type=Path)
     args = parser.parse_args()
     try:
         catalog = Catalog(args.client)
@@ -48,6 +54,8 @@ def main():
             result = describe(catalog, obj)
         else:
             entries = plan(catalog, args.batch)
+            if args.command == "build":
+                build(catalog, entries, args.output)
             result = {e.name: {"kind": e.kind, "id": e.number} for e in entries}
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (ValueError, OSError, struct.error, IndexError) as error:
