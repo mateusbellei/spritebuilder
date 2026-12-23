@@ -93,3 +93,47 @@ def plan(catalog, path):
         image = load_png(path.parent / row["png"], obj)
         entries[name] = Entry(name, kind, last[kind], obj, image, times)
     return list(entries.values())
+
+
+def scan(catalog, folder, output):
+    """Create a reviewed-later manifest from Object Builder file names."""
+    import os
+
+    if not folder.is_dir():
+        raise ValueError(f"Pasta inválida: {folder}")
+    rows = []
+    skipped = {}
+    names = set()
+    for path in sorted(folder.rglob("*")):
+        if path.suffix.lower() != ".png" or not path.is_file():
+            continue
+        relative = path.relative_to(folder).as_posix()
+        match = re.fullmatch(
+            r"(outfit|effect|missile)_(?:\w+_)?([0-9]+)_?", path.stem.lower()
+        )
+        if not match:
+            skipped[relative] = "nome sem categoria e ID"
+            continue
+        kind, number = match.groups()
+        try:
+            obj = lookup(catalog, kind, int(number))
+            load_png(path, obj)
+        except (OSError, ValueError) as exc:
+            skipped[relative] = str(exc)
+            continue
+        name = re.sub("[^a-z0-9_]", "_", path.stem.lower()).rstrip("_")
+        if name in names:
+            skipped[relative] = "nome repetido"
+            continue
+        names.add(name)
+        try:
+            png = Path(os.path.relpath(path, output.parent))
+        except ValueError:  # Windows volumes
+            png = path.resolve()
+        rows.append(
+            dict(name=name, kind=kind, template=int(number), png=png.as_posix())
+        )
+    if rows:
+        with output.open("x", encoding="utf-8") as stream:
+            json.dump(rows, stream, indent=2, ensure_ascii=False)
+    return {"included": len(rows), "skipped": skipped}

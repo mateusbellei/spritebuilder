@@ -4,7 +4,7 @@ import struct
 from pathlib import Path
 
 from compile1098 import build
-from batch import lookup, plan
+from batch import lookup, plan, scan
 from things1098 import Catalog, KINDS
 
 
@@ -34,6 +34,9 @@ def main():
     export.add_argument("kind", choices=KINDS[1:])
     export.add_argument("number", type=int)
     export.add_argument("png", type=Path)
+    discover = commands.add_parser("scan", help="Propor lote por nome e dimensões")
+    discover.add_argument("folder", type=Path)
+    discover.add_argument("output", type=Path)
     check = commands.add_parser("check", help="Validar lote e prever IDs sem gravar")
     check.add_argument("batch", type=Path)
     compile_cmd = commands.add_parser(
@@ -46,6 +49,8 @@ def main():
         catalog = Catalog(args.client)
         if args.command == "info":
             result = {**catalog.last, "sprites": catalog.count}
+        elif args.command == "scan":
+            result = scan(catalog, args.folder, args.output)
         elif args.command == "export":
             obj = lookup(catalog, args.kind, args.number)
             image = catalog.render(obj)

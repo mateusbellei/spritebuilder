@@ -124,3 +124,20 @@ class ImportTests(TestCase):
         (self.base / "Tibia.spr").write_bytes(pack("<II", 7, 2))
         with self.assertRaises(ValueError):
             Catalog(self.base)
+
+    def test_scan(self):
+        from batch import scan
+
+        folder = self.base / "art"
+        folder.mkdir()
+        (folder / "missile_fire_1_.png").write_bytes(
+            (self.base / "missile.png").read_bytes()
+        )
+        (folder / "outfit_777_.png").touch()
+        (folder / "extra.png").touch()
+        result = scan(self.catalog, folder, self.path)
+        self.assertEqual(result["included"], 1)
+        self.assertEqual(len(result["skipped"]), 2)
+        self.assertEqual(plan(self.catalog, self.path)[0].name, "missile_fire_1")
+        with self.assertRaises(FileExistsError):
+            scan(self.catalog, folder, self.path)
