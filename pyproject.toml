@@ -12,4 +12,5 @@ dependencies = ["Pillow>=10.4"]
 spritebuilder = "spritebuilder:main"
 
 [tool.setuptools]
-py-modules = ["spritebuilder", "things1098"]
+py-modules = ["spritebuilder", "things1098", "batch"]
+

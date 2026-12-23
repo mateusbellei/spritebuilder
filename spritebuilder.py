@@ -3,17 +3,8 @@ import json
 import struct
 from pathlib import Path
 
+from batch import lookup, plan
 from things1098 import Catalog, KINDS
-
-
-def lookup(catalog, kind, number):
-    if (
-        kind not in KINDS[1:]
-        or type(number) is not int
-        or (kind, number) not in catalog.objects
-    ):
-        raise ValueError(f"Modelo inválido: {kind} {number}")
-    return catalog.objects[kind, number]
 
 
 def describe(catalog, obj):
@@ -42,6 +33,8 @@ def main():
     export.add_argument("kind", choices=KINDS[1:])
     export.add_argument("number", type=int)
     export.add_argument("png", type=Path)
+    check = commands.add_parser("check", help="Validar lote e prever IDs sem gravar")
+    check.add_argument("batch", type=Path)
     args = parser.parse_args()
     try:
         catalog = Catalog(args.client)
@@ -53,6 +46,9 @@ def main():
             with args.png.open("xb") as out:
                 image.save(out, format="PNG")
             result = describe(catalog, obj)
+        else:
+            entries = plan(catalog, args.batch)
+            result = {e.name: {"kind": e.kind, "id": e.number} for e in entries}
         print(json.dumps(result, ensure_ascii=False, indent=2))
     except (ValueError, OSError, struct.error, IndexError) as error:
         parser.error(str(error))
