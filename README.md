@@ -42,6 +42,27 @@ Exemplo de lote editado para um effect com oito fases e um missile estático, co
 
 Use nomes únicos com letras ASCII, números ou sublinhado, sem número inicial. Use PNG RGBA estático com pixels visíveis. Omita `ms` para preservar os tempos do modelo. Para alterá-los, informe de 1 a 60000 ms por fase, concatenando apenas os grupos com mais de uma fase. Cada valor substitui mínimo e máximo.
 
+## Importar um outfit do PixelLasso
+
+Use `export` para obter o gabarito do client antes de gerar a arte. Por exemplo, `spritebuilder $client export outfit 1031 modelo.png` mostra os grupos e salva a folha de referência. Escolha um ID existente na sua base.
+
+Compare o PNG RGBA do PixelLasso com o gabarito. Confira a ordem das direções, os pares de base e máscara e a divisão das linhas entre repouso e caminhada. Uma folha de 256×96 com células de 32 px precisa de adaptação para um modelo de 512×192 com células de 64 px. O comando `check` verifica dimensões, mas não reconhece uma direção invertida.
+
+Salve a folha ajustada em `out/knight-final.png` e crie `lote.json` ao lado da pasta `out`. O campo `template` indica o objeto que fornece a configuração. O novo outfit receberá outro ID.
+
+~~~json
+[
+  {"name":"knight","kind":"outfit","template":1031,"png":"out/knight-final.png"}
+]
+~~~
+
+~~~powershell
+spritebuilder $client check lote.json
+spritebuilder $client build lote.json resultado-knight
+~~~
+
+Hoje o lote é separado da receita de geração do PixelLasso. Uma integração futura poderia comparar os metadados da folha com os grupos do catálogo e sugerir o lote antes da compilação.
+
 ## Conferir a saída
 
 `build` exige um destino novo com pasta pai existente. Ele acrescenta IDs por categoria, reaproveita blocos idênticos dentro do lote, ajusta a tabela SPR, relê o catálogo e compara os pixels importados antes de publicar a pasta. RGB sob alfa zero é descartado. Reserve espaço para outra cópia dos arquivos.
