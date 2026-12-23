@@ -1,4 +1,5 @@
 import argparse
+from studio1098.exchange import convert
 from studio1098.preview import animation, save_preview, select, VECTORS
 import json
 import struct
@@ -54,11 +55,23 @@ def main():
         preview.add_argument(
             "--" + key, type=int, default=5 if key == "distance" else 0
         )
+    pl = commands.add_parser(
+        "pixellasso", help="Importar receita OT e reordenar direções"
+    )
+    pl.add_argument("recipe", type=Path)
+    pl.add_argument("output", type=Path)
+    pl.add_argument("--name", default="outfit")
+    pl.add_argument("--idle", type=int, default=0)
+    pl.add_argument("--ms", type=int, default=100)
     args = parser.parse_args()
     try:
         catalog = Catalog(args.client)
         if args.command == "info":
             result = {**catalog.last, "sprites": catalog.count}
+        elif args.command == "pixellasso":
+            result = convert(
+                catalog, args.recipe, args.output, args.name, args.idle, args.ms
+            )
         elif args.command == "scan":
             result = scan(catalog, args.folder, args.output)
         elif args.command == "export":

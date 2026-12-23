@@ -208,3 +208,36 @@ class ImportTests(TestCase):
             image.seek(1)
             self.assertEqual(image.tobytes(), frames[1].tobytes())
         self.assertEqual(animation(self.catalog, outfit, 1, "n")[0][0].size, (32, 32))
+
+    def test_pixellasso_pairs(self):
+        from studio1098.exchange import convert
+
+        sheet = dict(
+            cell=32,
+            anim_frames=3,
+            include_mask=True,
+            directions=["south", "east", "north", "west"],
+        )
+        data = dict(
+            schema_version=1,
+            config=dict(sheet=sheet, profile="ot"),
+            profile=dict(id="ot"),
+            validation=dict(ok=True),
+            image="../ignored.png",
+        )
+        self.path.write_text(json.dumps(data))
+        image = Image.new("RGBA", (256, 96))
+        for x in range(8):
+            image.paste((x, 1, 2, 255), (32 * x, 0, 32 * x + 32, 96))
+        image.save(self.path.with_suffix(".png"))
+        convert(self.catalog, self.path, self.out, idle=1, ms=125)
+        entry = plan(self.catalog, self.out / "batch.json")[0]
+        self.assertEqual(entry.times, [125, 125])
+        self.assertEqual(
+            [entry.image.getpixel((32 * x, 0))[0] for x in range(8)],
+            [4, 5, 2, 3, 0, 1, 6, 7],
+        )
+        sheet["directions"][0] = "east"
+        self.path.write_text(json.dumps(data))
+        with self.assertRaises(ValueError):
+            convert(self.catalog, self.path, self.base / "bad")

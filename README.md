@@ -61,7 +61,11 @@ spritebuilder $client check lote.json
 spritebuilder $client build lote.json resultado-knight
 ~~~
 
-Hoje o lote é separado da receita de geração do PixelLasso. Uma integração futura poderia comparar os metadados da folha com os grupos do catálogo e sugerir o lote antes da compilação.
+### Conversão automática da receita
+
+Com `out/knight.json` e `out/knight.png` lado a lado, execute `spritebuilder $client pixellasso out/knight.json convertido --name knight --idle 1 --ms 120`. A receita v1 do perfil OT precisa ter quatro direções e validação técnica aprovada. A ferramenta lê o PNG vizinho, ignora caminhos da receita, reordena os pares base/máscara para N, L, S, O e cria `convertido/batch.json`, `outfit.png` e `conversion.json`. O relatório lista modelos de mesma geometria. O lote usa layout próprio e preserva a resolução. Omitir `--idle` mantém um grupo único. Com valor positivo, as primeiras linhas formam o repouso e as demais a caminhada.
+
+Revise a arte e as máscaras antes de compilar. Validação técnica e imagens procedurais de teste não comprovam qualidade artística.
 
 ## Conferir a saída
 
